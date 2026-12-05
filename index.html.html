@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<title>Guichê de Imigração</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one passport-style card at a time, officer line on top, your answer below, big mic to practise */
+:root{
+  --bg:#EDF0F5; --surface:#FFFFFF; --sunk:#F5F7FA; --ink:#14213D; --muted:#5B6680; --line:#D3D9E4;
+  --accent:#2346C8; --accent-ink:#FFFFFF; --accent-soft:#E3E9FB;
+  --stamp:#B3261E; --ok:#1E7F55; --ok-soft:#DFF2E8; --warn:#9A6414; --warn-soft:#FBEFD9; --bad-soft:#F8E1DE;
+  --f-display:"Archivo","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0D1322; --surface:#161F35; --sunk:#111A2D; --ink:#E7ECF5; --muted:#97A3BC; --line:#2B3654;
+  --accent:#7D9BFF; --accent-ink:#0D1322; --accent-soft:#1F2C52;
+  --stamp:#FF7A6E; --ok:#52C98F; --ok-soft:#163326; --warn:#E8B34F; --warn-soft:#3A2D14; --bad-soft:#3A1C1A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0D1322; --surface:#161F35; --sunk:#111A2D; --ink:#E7ECF5; --muted:#97A3BC; --line:#2B3654;
+  --accent:#7D9BFF; --accent-ink:#0D1322; --accent-soft:#1F2C52;
+  --stamp:#FF7A6E; --ok:#52C98F; --ok-soft:#163326; --warn:#E8B34F; --warn-soft:#3A2D14; --bad-soft:#3A1C1A; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{display:flex;flex-direction:column;gap:4px}
+.eyebrow{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--f-display);font-weight:800;font-size:clamp(26px,6vw,36px);line-height:1.05;margin:0;text-wrap:balance;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0;max-width:60ch}
+
+.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tab{flex:1;border:0;background:transparent;padding:10px 8px;border-radius:9px;font-weight:600;color:var(--muted)}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);padding:6px 12px;border-radius:999px;font-size:13.5px;font-weight:500}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.chip small{font-family:var(--f-mono);opacity:.75;margin-left:4px}
+
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.toggle{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);cursor:pointer;user-select:none}
+.toggle input{accent-color:var(--accent);width:16px;height:16px}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;position:relative}
+.card-top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 18px;border-bottom:1px dashed var(--line);
+  font-family:var(--f-mono);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.tag-new{color:var(--stamp);border:1.5px solid var(--stamp);border-radius:4px;padding:1px 6px;transform:rotate(-3deg);font-weight:500}
+.sec{padding:16px 18px;display:flex;flex-direction:column;gap:6px}
+.sec + .sec{border-top:1px solid var(--line)}
+.role{font-family:var(--f-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.line{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.line > div{min-width:0}
+.q-en{font-family:var(--f-display);font-weight:700;font-size:clamp(20px,4.6vw,25px);line-height:1.2;margin:0;text-wrap:balance}
+.a-en{font-size:18px;font-weight:600;margin:0}
+.pron{font-family:var(--f-mono);font-size:13.5px;color:var(--accent);margin:2px 0 0}
+.pt{color:var(--muted);margin:2px 0 0;font-size:14.5px}
+.hide-pt .pt{display:none}
+.hide-pron .pron{display:none}
+.ans{display:flex;flex-direction:column;gap:2px;padding:10px 0}
+.ans + .ans{border-top:1px dashed var(--line)}
+.btns{display:flex;gap:6px;flex-shrink:0}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;min-width:38px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--sunk);font-size:12.5px;font-weight:600;font-family:var(--f-mono)}
+.icon-btn:hover{border-color:var(--accent);color:var(--accent)}
+.icon-btn svg{width:18px;height:18px}
+.link-btn{border:0;background:none;color:var(--accent);font-size:13.5px;font-weight:600;padding:4px 0;align-self:flex-start}
+.edit-row{display:flex;gap:8px;flex-wrap:wrap}
+.edit-row input{flex:1;min-width:0;font:inherit;font-size:16px;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--sunk);color:var(--ink)}
+.solid{border:0;background:var(--accent);color:var(--accent-ink);padding:9px 14px;border-radius:10px;font-weight:600}
+
+.practice{background:var(--sunk);padding:18px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;border-top:1px solid var(--line)}
+.mic{width:76px;height:76px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;box-shadow:0 6px 18px -8px var(--accent);transition:transform .15s}
+.mic svg{width:32px;height:32px}
+.mic:active{transform:scale(.95)}
+.mic.on{background:var(--stamp);animation:pulse 1.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--stamp) 45%,transparent)}100%{box-shadow:0 0 0 18px transparent}}
+@media (prefers-reduced-motion:reduce){.mic.on{animation:none}}
+.mic-hint{font-size:13.5px;color:var(--muted);margin:0}
+.mic-err{font-size:14px;margin:0;max-width:52ch;background:var(--bad-soft);color:var(--ink);border-radius:10px;padding:10px 12px;text-align:left}
+.heard{font-size:16px;margin:0;min-height:1.5em;max-width:52ch}
+.heard em{color:var(--muted)}
+.result{width:100%;border-radius:12px;padding:12px 14px;text-align:left;display:flex;flex-direction:column;gap:6px}
+.result.good{background:var(--ok-soft)} .result.mid{background:var(--warn-soft)} .result.low{background:var(--bad-soft)}
+.result-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.score{font-family:var(--f-display);font-weight:800;font-size:28px;font-variant-numeric:tabular-nums}
+.good .score{color:var(--ok)} .mid .score{color:var(--warn)} .low .score{color:var(--stamp)}
+.words{font-size:16px;line-height:1.8}
+.w-ok{color:var(--ok);font-weight:600}
+.w-miss{color:var(--stamp);font-weight:600;text-decoration:underline wavy;text-underline-offset:4px}
+.typed{display:flex;gap:8px;width:100%}
+.typed input{flex:1;min-width:0;font:inherit;font-size:16px;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+
+.nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.nav .icon-btn{height:44px;padding:0 16px;font-family:var(--f-body);font-size:14px}
+.count{font-family:var(--f-mono);font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+.dots{display:flex;flex-wrap:wrap;gap:6px}
+.dot{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-family:var(--f-mono);font-size:11.5px;color:var(--muted);padding:0}
+.dot.cur{border-color:var(--ink);color:var(--ink);font-weight:600}
+.dot.done{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.dot.try{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+
+/* simulation */
+.booth{background:var(--ink);color:var(--bg);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.booth .role{color:color-mix(in srgb,var(--bg) 70%,transparent)}
+.booth-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.booth .q-en{color:var(--bg)}
+.booth .pt{color:color-mix(in srgb,var(--bg) 72%,transparent)}
+.booth .icon-btn{background:transparent;border-color:color-mix(in srgb,var(--bg) 35%,transparent);color:var(--bg)}
+.masked{font-family:var(--f-mono);letter-spacing:.2em;color:color-mix(in srgb,var(--bg) 55%,transparent)}
+.big{border:0;background:var(--accent);color:var(--accent-ink);padding:14px 20px;border-radius:12px;font-weight:700;font-size:16px}
+.stats{display:flex;gap:18px;font-family:var(--f-mono);font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.stats b{color:var(--ink);font-variant-numeric:tabular-nums}
+.stamp{align-self:center;border:4px double var(--ok);color:var(--ok);font-family:var(--f-display);font-weight:800;padding:10px 22px;border-radius:10px;transform:rotate(-6deg);text-align:center;letter-spacing:.06em;font-size:24px;line-height:1.1}
+.stamp small{display:block;font-family:var(--f-mono);font-weight:500;font-size:11px;letter-spacing:.14em}
+.stamp.fail{border-color:var(--warn);color:var(--warn)}
+.help{font-size:13.5px;color:var(--muted);margin:0}
+.help code{font-family:var(--f-mono);color:var(--ink);background:var(--sunk);padding:1px 5px;border-radius:5px}
+
+/* checklist */
+.list{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:6px 18px}
+.check{display:flex;gap:12px;align-items:flex-start;padding:12px 0;cursor:pointer}
+.check + .check{border-top:1px solid var(--line)}
+.check input{width:20px;height:20px;accent-color:var(--ok);margin-top:1px;flex-shrink:0}
+.check span{min-width:0}
+.check small{display:block;color:var(--muted);font-family:var(--f-mono);font-size:12px}
+h2.h{font-family:var(--f-display);font-size:19px;margin:6px 0 0}
+.note{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--stamp);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.note p{margin:0}
+.mrz{font-family:var(--f-mono);font-size:11px;color:var(--muted);letter-spacing:.18em;overflow:hidden;white-space:nowrap;text-overflow:clip;opacity:.6}
+.banner{font-size:13px;background:var(--warn-soft);color:var(--ink);border-radius:10px;padding:10px 12px;margin:0}
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">CBP · Port of Entry · Treino</span>
+    <h1>Guichê de Imigração</h1>
+    <p class="sub">Ouça o agente, responda em voz alta e veja se ele entendeu. Toque no microfone, fale em inglês e receba a nota na hora.</p>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-train" aria-selected="true" data-mode="train">Treinar</button>
+    <button class="tab" role="tab" id="tab-sim" aria-selected="false" data-mode="sim">Simulação</button>
+    <button class="tab" role="tab" id="tab-check" aria-selected="false" data-mode="check">Checklist</button>
+  </div>
+
+  <p class="banner" id="micBanner" hidden></p>
+
+  <!-- TRAIN -->
+  <section id="view-train" style="display:flex;flex-direction:column;gap:14px">
+    <div class="chips" id="cats"></div>
+    <div class="toolbar">
+      <label class="toggle"><input type="checkbox" id="optPt" checked> Tradução</label>
+      <label class="toggle"><input type="checkbox" id="optPron" checked> Pronúncia escrita</label>
+      <button class="link-btn" id="shuffle">Embaralhar</button>
+    </div>
+    <div id="cardHost"></div>
+    <div class="nav">
+      <button class="icon-btn" id="prev" aria-label="Anterior">← Anterior</button>
+      <span class="count" id="count"></span>
+      <button class="icon-btn" id="next" aria-label="Próxima">Próxima →</button>
+    </div>
+    <div class="dots" id="dots"></div>
+  </section>
+
+  <!-- SIM -->
+  <section id="view-sim" hidden style="display:flex;flex-direction:column;gap:14px"></section>
+
+  <!-- CHECK -->
+  <section id="view-check" hidden style="display:flex;flex-direction:column;gap:12px"></section>
+
+  <div class="mrz" aria-hidden="true">P&lt;BRA&lt;&lt;TREINO&lt;IMIGRACAO&lt;&lt;EUA&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</div>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- DATA ---------- */
+const CATS=[
+  {id:"entrevista",label:"Entrevista"},
+  {id:"agente",label:"Comandos do agente"},
+  {id:"socorro",label:"Se não entender"}
+];
+const A=(en,pron,pt)=>({en,pron,pt});
+const DATA=[
+ {id:"e1",cat:"entrevista",q:"What is the purpose of your trip?",qpt:"Qual é o motivo da sua viagem?",a:[A("I'm here for tourism.","Aim hír fór túrizam.","Estou aqui a turismo.")]},
+ {id:"e2",cat:"entrevista",q:"How long will you stay?",qpt:"Quanto tempo vai ficar?",a:[A("I'll stay for ten days.","Áil stêi fór tén dêiz.","Vou ficar dez dias.")],edit:true},
+ {id:"e3",cat:"entrevista",q:"Where are you staying?",qpt:"Onde vai ficar hospedada?",a:[A("I'm staying at a hotel.","Aim stêin ét a houtél.","Vou ficar em um hotel.")],edit:true},
+ {id:"e4",cat:"entrevista",q:"Is this your first time in the United States?",qpt:"É sua primeira vez nos Estados Unidos?",a:[A("Yes, it is.","Iés, it iz.","Sim."),A("No, it isn't.","Nôu, it ízant.","Não.")]},
+ {id:"e5",cat:"entrevista",q:"Who are you traveling with?",qpt:"Com quem está viajando?",a:[A("I'm traveling with my husband.","Aim trávelin uíth mai hâzband.","Estou viajando com meu marido.")],edit:true},
+ {id:"e6",cat:"entrevista",q:"What do you do for a living?",qpt:"Qual é sua ocupação?",a:[A("I'm a psychology student in Brazil.","Aim a saicólodji stiúdent in Brazíl.","Sou estudante de Psicologia no Brasil.")],edit:true},
+ {id:"e7",cat:"entrevista",q:"Do you have relatives in the United States?",qpt:"Tem parentes nos Estados Unidos?",a:[A("No, I don't.","Nôu, ai dount.","Não."),A("Yes, I do.","Iés, ai du.","Sim.")]},
+ {id:"e8",cat:"entrevista",q:"Who is paying for your trip?",qpt:"Quem está pagando sua viagem?",a:[A("I'm paying for my trip.","Aim pêiin fór mai trip.","Eu estou pagando minha viagem.")]},
+ {id:"e9",cat:"entrevista",q:"How much money are you carrying?",qpt:"Quanto dinheiro está levando?",a:[A("I have 500 dollars in cash.","Ai hév fáiv rândred dálars in késh.","Tenho 500 dólares em espécie. (exemplo)")],edit:true},
+ {id:"e10",cat:"entrevista",q:"Do you have a return ticket?",qpt:"Tem passagem de volta?",a:[A("Yes, I have a return ticket.","Iés, ai hév a ritârn tíket.","Sim, tenho passagem de volta.")]},
+ {id:"e11",cat:"entrevista",q:"When are you returning to Brazil?",qpt:"Quando retorna ao Brasil?",a:[A("I'm returning on March 20th.","Aim ritârnin on márch tuéntieth.","Retorno no dia 20 de março. (exemplo)")],edit:true},
+ {id:"e12",cat:"entrevista",q:"Which cities are you going to visit?",qpt:"Quais cidades pretende visitar?",a:[A("I'm going to visit Orlando and Miami.","Aim gôuin tu vízit Orlándou énd Maiémi.","Vou visitar Orlando e Miami. (exemplo)")],edit:true},
+ {id:"e13",cat:"entrevista",q:"Where do you live?",qpt:"Onde você mora?",a:[A("I live in Fortaleza, Brazil.","Ai liv in Fortaleza, Brazíl.","Moro em Fortaleza, Brasil.")]},
+ {id:"e14",cat:"entrevista",q:"Are you traveling alone?",qpt:"Está viajando sozinha?",a:[A("Yes, I am.","Iés, ai ém.","Sim."),A("No, I'm not.","Nôu, aim not.","Não.")]},
+ {id:"n1",cat:"entrevista",nova:true,q:"May I see your passport, please?",qpt:"Posso ver seu passaporte, por favor?",a:[A("Here you go.","Hír iu gôu.","Aqui está.")]},
+ {id:"n2",cat:"entrevista",nova:true,q:"What is the address of your hotel?",qpt:"Qual é o endereço do seu hotel?",a:[A("Here is my hotel reservation.","Hír iz mai houtél rezervêixan.","Aqui está a reserva do meu hotel.")],edit:true},
+ {id:"n3",cat:"entrevista",nova:true,q:"Have you been to the United States before?",qpt:"Já esteve nos Estados Unidos antes?",a:[A("No, this is my first time.","Nôu, dis iz mai fârst táim.","Não, é minha primeira vez."),A("Yes, I was here in 2023.","Iés, ai uóz hír in tuênti tuênti thrí.","Sim, estive aqui em 2023.")]},
+ {id:"n4",cat:"entrevista",nova:true,q:"Are you planning to work here?",qpt:"Pretende trabalhar aqui?",a:[A("No, I'm just visiting.","Nôu, aim djâst vízitin.","Não, só estou visitando.")]},
+ {id:"n5",cat:"entrevista",nova:true,q:"Do you have anything to declare?",qpt:"Tem algo a declarar?",a:[A("No, I have nothing to declare.","Nôu, ai hév nâthin tu diclér.","Não, não tenho nada a declarar.")]},
+ {id:"n6",cat:"entrevista",nova:true,q:"Are you bringing any food, plants or animals?",qpt:"Está trazendo alimentos, plantas ou animais?",a:[A("No, I'm not.","Nôu, aim not.","Não."),A("Yes, I have some chocolates.","Iés, ai hév sâm tchóklets.","Sim, tenho alguns chocolates.")]},
+ {id:"n7",cat:"entrevista",nova:true,q:"Have you ever been denied a visa or entry?",qpt:"Já teve visto ou entrada negados?",a:[A("No, never.","Nôu, néver.","Não, nunca.")]},
+ {id:"n8",cat:"entrevista",nova:true,q:"Are you married?",qpt:"Você é casada?",a:[A("Yes, I am. This is my husband.","Iés, ai ém. Dis iz mai hâzband.","Sim. Este é meu marido.")]},
+ {id:"n9",cat:"entrevista",nova:true,q:"What does your husband do?",qpt:"O que seu marido faz?",a:[A("He is an engineer.","Hí iz an éndjiníar.","Ele é engenheiro. (exemplo)")],edit:true},
+ {id:"n10",cat:"entrevista",nova:true,q:"Where do you study?",qpt:"Onde você estuda?",a:[A("I study at a university in Fortaleza.","Ai stâdi ét a iunivârsiti in Fortaleza.","Estudo em uma universidade em Fortaleza.")],edit:true},
+ {id:"n11",cat:"entrevista",nova:true,q:"Do you have a credit card?",qpt:"Tem cartão de crédito?",a:[A("Yes, I have an international credit card.","Iés, ai hév an internáxonal crédit card.","Sim, tenho um cartão de crédito internacional.")]},
+
+ {id:"g1",cat:"agente",nova:true,q:"Next, please.",qpt:"Próximo, por favor. (vá até o guichê)",a:[A("Good morning.","Gud mórnin.","Bom dia."),A("Good afternoon.","Gud éfternun.","Boa tarde.")]},
+ {id:"g2",cat:"agente",nova:true,q:"Look at the camera, please.",qpt:"Olhe para a câmera, por favor.",a:[A("Okay.","Oukêi.","Certo.")]},
+ {id:"g3",cat:"agente",nova:true,q:"Place your right four fingers on the scanner.",qpt:"Coloque os quatro dedos da mão direita no leitor.",a:[A("Okay.","Oukêi.","Certo.")]},
+ {id:"g4",cat:"agente",nova:true,q:"Now your right thumb.",qpt:"Agora o polegar direito.",a:[A("Okay.","Oukêi.","Certo.")]},
+ {id:"g5",cat:"agente",nova:true,q:"Please take off your glasses.",qpt:"Tire os óculos, por favor.",a:[A("Sure.","Xúr.","Claro.")]},
+ {id:"g6",cat:"agente",nova:true,q:"Please wait over there.",qpt:"Aguarde ali, por favor.",a:[A("Okay, thank you.","Oukêi, thénk iu.","Certo, obrigada.")]},
+ {id:"g7",cat:"agente",nova:true,q:"Welcome to the United States. Enjoy your stay.",qpt:"Bem-vinda aos Estados Unidos. Aproveite a estadia.",a:[A("Thank you! Have a nice day.","Thénk iu! Hév a náis dêi.","Obrigada! Tenha um bom dia.")]},
+
+ {id:"s1",cat:"socorro",a:[A("I don't speak English.","Ai dount spík ínglish.","Não falo inglês.")]},
+ {id:"s2",cat:"socorro",a:[A("I speak Portuguese.","Ai spík portchuguíz.","Falo português.")]},
+ {id:"s3",cat:"socorro",a:[A("Do you speak Portuguese?","Du iu spík portchuguíz?","Você fala português?")]},
+ {id:"s4",cat:"socorro",a:[A("Could I have an interpreter, please?","Cud ai hév an intérpreter, plíz?","Poderia solicitar um intérprete, por favor?")]},
+ {id:"s5",cat:"socorro",a:[A("Could you speak slowly, please?","Cud iu spík slôuli, plíz?","Poderia falar devagar, por favor?")]},
+ {id:"s6",cat:"socorro",a:[A("I don't understand.","Ai dount andersténd.","Não entendo.")]},
+ {id:"s7",cat:"socorro",a:[A("Could you repeat that, please?","Cud iu ripít dét, plíz?","Poderia repetir, por favor?")]},
+ {id:"s8",cat:"socorro",nova:true,a:[A("Sorry, I didn't understand the question.","Sórri, ai dídant andersténd dâ quéstchan.","Desculpe, não entendi a pergunta.")]},
+ {id:"s9",cat:"socorro",nova:true,a:[A("One moment, please.","Uân môument, plíz.","Um momento, por favor.")]}
+];
+
+/* ---------- STORAGE ---------- */
+const store={get(k,d){try{const v=localStorage.getItem("imig_"+k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem("imig_"+k,JSON.stringify(v))}catch(e){}}};
+let edits=store.get("edits",{}), best=store.get("best",{}), checks=store.get("checks",{});
+
+function answersOf(item){
+  if(edits[item.id]) return [A(edits[item.id],"","Sua resposta com seus dados reais")];
+  return item.a;
+}
+
+/* ---------- DOM helper ---------- */
+function h(tag,attrs,...kids){const el=document.createElement(tag);
+  if(attrs)for(const k in attrs){const v=attrs[k];if(v==null||v===false)continue;
+    if(k==="class")el.className=v;else if(k==="text")el.textContent=v;else if(k==="html")el.innerHTML=v;
+    else if(k.startsWith("on"))el.addEventListener(k.slice(2),v);else el.setAttribute(k,v===true?"":v)}
+  for(const c of kids.flat()){if(c==null||c===false)continue;el.append(c.nodeType?c:document.createTextNode(c))}
+  return el}
+const ICON={
+ spk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+ mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+ stop:'<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>'
+};
+function iconBtn(svg,label,onclick,text){const b=h("button",{class:"icon-btn","aria-label":label,title:label,onclick});b.innerHTML=svg||"";if(text)b.append(text);return b}
+
+/* ---------- SPEECH OUT ---------- */
+let voices=[];
+function loadVoices(){try{voices=speechSynthesis.getVoices().filter(v=>/^en[-_]US/i.test(v.lang));if(!voices.length)voices=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang))}catch(e){}}
+if("speechSynthesis" in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+function pickVoice(role){
+  if(!voices.length)return null;
+  const pref=role==="agent"?/(Google US English|Alex|Daniel|Fred|Guy|David|Male)/i:/(Samantha|Google US English|Aria|Jenny|Zira|Female)/i;
+  return voices.find(v=>pref.test(v.name))||voices[role==="agent"?Math.min(1,voices.length-1):0];
+}
+function speak(text,{rate=0.95,role="you"}={}){
+  return new Promise(res=>{
+    if(!("speechSynthesis" in window)){res();return}
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);u.lang="en-US";u.rate=rate;const v=pickVoice(role);if(v)u.voice=v;
+    u.onend=res;u.onerror=res;speechSynthesis.speak(u);
+  });
+}
+
+/* ---------- SCORING ---------- */
+const CONTR={"i'm":"i am","i'll":"i will","i've":"i have","i'd":"i would","don't":"do not","doesn't":"does not","didn't":"did not","isn't":"is not","it's":"it is","he's":"he is","she's":"she is","that's":"that is","there's":"there is","can't":"cannot","won't":"will not","aren't":"are not","wasn't":"was not","you're":"you are","we're":"we are","what's":"what is","okay":"ok","o.k.":"ok"};
+const NUM={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,hundred:100,thousand:1000,first:1,second:2,third:3,fifth:5,tenth:10,twentieth:20,thirtieth:30};
+function normWord(w){
+  w=w.toLowerCase().replace(/[’‘`]/g,"'");
+  if(CONTR[w.replace(/[^a-z'.]/g,"")])w=CONTR[w.replace(/[^a-z'.]/g,"")];
+  let out=[];
+  for(let t of w.split(/\s+/)){
+    let dollar=/^\$/.test(t);
+    t=t.replace(/(\d),(\d)/g,"$1$2").replace(/[^a-z0-9']/g,"").replace(/'s$/,"").replace(/'/g,"");
+    t=t.replace(/^(\d+)(st|nd|rd|th)$/,"$1");
+    if(t in NUM)t=String(NUM[t]);
+    if(t==="mr")continue;
+    if(t){out.push(t);if(dollar)out.push("dollars")}
+  }
+  return out;
+}
+function tokens(s){const words=s.split(/\s+/).filter(Boolean);const toks=[];words.forEach((w,i)=>normWord(w).forEach(t=>toks.push({t,i})));return {words,toks}}
+function compare(target,said){
+  const T=tokens(target),S=tokens(said);const a=T.toks.map(x=>x.t),b=S.toks.map(x=>x.t);
+  const n=a.length,m=b.length;const dp=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)dp[i][j]=a[i]===b[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+  const hit=new Array(n).fill(false);let i=0,j=0;
+  while(i<n&&j<m){if(a[i]===b[j]){hit[i]=true;i++;j++}else if(dp[i+1][j]>=dp[i][j+1])i++;else j++}
+  const lcs=dp[0][0];
+  const precision=m?lcs/m:0, recall=n?lcs/n:0;
+  const score=Math.round(100*(m>n*1.6?(recall*0.8+precision*0.2):recall));
+  const wordOk=T.words.map((_,wi)=>{const own=T.toks.map((x,k)=>x.i===wi?k:-1).filter(k=>k>=0);return own.length?own.every(k=>hit[k]):true});
+  return {score,words:T.words,wordOk};
+}
+function bestMatch(answers,saidList){
+  let top=null;
+  for(const said of saidList)for(const ans of answers){const r=compare(ans.en,said);r.ans=ans;r.said=said;if(!top||r.score>top.score)top=r}
+  return top;
+}
+function isHelpRequest(s){s=s.toLowerCase();return /repeat|again|slow|understand|pardon|sorry|what\?|interpreter/.test(s)}
+
+/* ---------- MIC ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const Mic={dict:null,dictLangOk:true,listening:false,buf:"",partial:"",alts:[],live:null,done:null,say:null,btn:null,silence:null,rec:null,err:""};
+function micAvailable(){return !!(Mic.dict||SR)}
+function setBtn(on){if(!Mic.btn)return;Mic.btn.classList.toggle("on",on);Mic.btn.innerHTML=on?ICON.stop:ICON.mic;Mic.btn.setAttribute("aria-label",on?"Parar":"Falar")}
+function micError(msg){Mic.err=msg;if(Mic.say)Mic.say(msg,true)}
+function finish(){
+  if(!Mic.listening)return;
+  const text=(Mic.buf+" "+Mic.partial).trim();const alts=[text,...Mic.alts].filter(Boolean);
+  Mic.listening=false;clearTimeout(Mic.silence);setBtn(false);
+  const cb=Mic.done;Mic.done=null;if(cb)cb(alts);
+}
+function armSilence(){clearTimeout(Mic.silence);Mic.silence=setTimeout(()=>{if(Mic.listening&&(Mic.buf+Mic.partial).trim())micStop()},2200)}
+function micStop(){
+  if(Mic.dict&&Mic.dict.active()){Mic.dict.stop().catch(()=>{});return}
+  if(Mic.rec){try{Mic.rec.stop()}catch(e){}}else finish();
+}
+function showBanner(msg){const b=document.getElementById("micBanner");b.textContent=msg;b.hidden=!msg}
+const BLOCKED="O microfone está bloqueado aqui. Baixe o arquivo HTML, abra no Google Chrome ou no Microsoft Edge e clique em Permitir quando ele pedir o microfone. Enquanto isso, digite a resposta abaixo.";
+const DICT_MSG={not_granted:"Você ou o navegador bloquearam o microfone para esta página. Libere em Permissões (menu do artefato) ou use o arquivo baixado no Chrome.",
+  rate_limited:"O microfone está ocupado. Espere alguns segundos e toque de novo.",
+  upstream_error:"O microfone ou o serviço de voz falhou. Confira se o microfone certo está selecionado no computador e tente de novo.",
+  viewer_stopped:"",stopped:"",hidden:"",dismissed:"Você fechou o pedido de permissão. Toque no microfone de novo e escolha Permitir."};
+function micToggle(btn,live,done,say){
+  if(Mic.listening){micStop();return}
+  try{speechSynthesis.cancel()}catch(e){}
+  Mic.btn=btn;Mic.live=live;Mic.done=done;Mic.say=say;Mic.buf="";Mic.partial="";Mic.alts=[];Mic.err="";
+  if(Mic.dict){
+    Mic.listening=true;setBtn(true);live("");
+    const opts=Mic.dictLangOk?{language:"en-US"}:{};
+    Mic.dict.start(opts).then(armSilence).catch(err=>{
+      const c=(err&&err.code)||"upstream_error";
+      if(c==="unavailable"){
+        if(Mic.dictLangOk){Mic.dictLangOk=false;micError("Toque no microfone mais uma vez para ativar.")}
+        else{Mic.dict=null;micError(SR?"Toque no microfone mais uma vez (vou usar o reconhecimento do navegador).":BLOCKED)}
+      }else if(c in DICT_MSG){if(DICT_MSG[c])micError(DICT_MSG[c])}
+      else micError(DICT_MSG.upstream_error);
+      Mic.listening=true;finish();
+    });
+    return;
+  }
+  if(SR){
+    let rec;
+    try{rec=new SR()}catch(e){micError(BLOCKED);return}
+    Mic.rec=rec;rec.lang="en-US";rec.interimResults=true;rec.maxAlternatives=3;rec.continuous=false;
+    rec.onresult=e=>{let fin="",par="";Mic.alts=[];
+      for(let k=0;k<e.results.length;k++){const r=e.results[k];if(r.isFinal){fin+=r[0].transcript;for(let x=1;x<r.length;x++)Mic.alts.push(r[x].transcript)}else par+=r[0].transcript}
+      Mic.buf=fin;Mic.partial=par;live((fin+" "+par).trim())};
+    rec.onerror=e=>{const m={"not-allowed":BLOCKED,"service-not-allowed":BLOCKED,
+        "audio-capture":"Nenhum microfone encontrado. Confira se ele está conectado e selecionado no computador.",
+        "network":"O reconhecimento de voz precisa de internet. Confira a conexão e tente de novo.",
+        "no-speech":"Não ouvi nada. Toque no microfone e comece a falar logo em seguida, perto do microfone.",
+        "language-not-supported":"Este navegador não reconhece inglês por voz. Use o Google Chrome."}[e.error];
+      if(m)micError(m);else if(e.error!=="aborted")micError("O microfone falhou ("+e.error+"). Tente de novo.")};
+    rec.onend=()=>{Mic.rec=null;finish()};
+    try{rec.start();Mic.listening=true;setBtn(true);live("")}catch(e){Mic.rec=null;micError(BLOCKED)}
+    return;
+  }
+  micError(BLOCKED);
+}
+function initDictation(tries){
+  if(window.claude&&typeof window.claude.use==="function"){
+    window.claude.use("dictation").then(d=>{
+      if(!d)return;Mic.dict=d;
+      d.onPartial(({text})=>{Mic.partial=text;if(Mic.live&&Mic.listening)Mic.live((Mic.buf+" "+text).trim());armSilence()});
+      d.onFinal(({text})=>{Mic.buf+=text;Mic.partial="";if(Mic.live&&Mic.listening)Mic.live(Mic.buf.trim());armSilence()});
+      d.onState(({state,reason})=>{
+        if(state==="idle"&&Mic.listening){
+          if(reason&&DICT_MSG[reason])micError(DICT_MSG[reason]);
+          else if(reason==="unavailable"){if(Mic.dictLangOk)Mic.dictLangOk=false;else Mic.dict=null}
+          finish();
+        }
+      });
+      refreshMicUI();
+    }).catch(()=>{});
+  }else if(tries<50)setTimeout(()=>initDictation(tries+1),200);
+}
+
+/* ---------- PRACTICE BLOCK (shared) ---------- */
+function practiceBlock(getAnswers,onScore,opts={}){
+  const heard=h("p",{class:"heard"});
+  const status=h("p",{class:"mic-err",hidden:true});
+  const result=h("div",{});
+  const baseHint=opts.hint||"Toque, fale em inglês e toque de novo para terminar";
+  const hint=h("p",{class:"mic-hint",text:baseHint});
+  const btn=h("button",{class:"mic","aria-label":"Falar"});btn.innerHTML=ICON.mic;
+  const typedIn=h("input",{type:"text",id:"typed-"+(opts.key||"x"),placeholder:"Digite o que você diria…",autocomplete:"off",lang:"en"});
+  const typed=h("form",{class:"typed",hidden:true,onsubmit:e=>{e.preventDefault();if(typedIn.value.trim())handle([typedIn.value.trim()])}},typedIn,h("button",{class:"solid",type:"submit",text:"Conferir"}));
+  const typeLink=h("button",{class:"link-btn",style:"align-self:center",text:"Prefere digitar?",onclick:()=>{typed.hidden=false;typeLink.hidden=true;typedIn.focus()}});
+  function openTyped(){typed.hidden=false;typeLink.hidden=true}
+  function say(msg,isErr){status.textContent=msg||"";status.hidden=!msg;if(isErr&&msg)openTyped()}
+  function live(t){say("");heard.textContent="";heard.append(h("em",{text:t?t+"…":"Ouvindo… fale agora"}))}
+  function handle(alts){
+    const said=(alts[0]||"").trim();
+    if(!said){heard.textContent="";if(!Mic.err)say("Não captei nada. Toque no microfone, fale e toque de novo para terminar.",false);return}
+    say("");heard.textContent="Você disse: “"+said+"”";
+    if(opts.onRaw&&opts.onRaw(said))return;
+    const r=bestMatch(getAnswers(),alts);
+    result.replaceChildren(renderResult(r));
+    onScore&&onScore(r.score);
+  }
+  btn.addEventListener("click",()=>micToggle(btn,live,handle,say));
+  const box=h("div",{class:"practice"},btn,hint,status,heard,result,typeLink,typed);
+  box._refresh=()=>{const ok=micAvailable();btn.hidden=!ok;hint.hidden=!ok;if(!ok)openTyped()};
+  box._refresh();
+  return box;
+}
+function renderResult(r){
+  const cls=r.score>=85?"good":r.score>=60?"mid":"low";
+  const msg=r.score>=85?"O agente entenderia. Perfeito!":r.score>=60?"Quase lá. Repita as palavras sublinhadas.":"Ouça a versão devagar e tente de novo.";
+  const words=h("div",{class:"words"});
+  r.words.forEach((w,i)=>{words.append(h("span",{class:r.wordOk[i]?"w-ok":"w-miss",text:w}));words.append(" ")});
+  return h("div",{class:"result "+cls},
+    h("div",{class:"result-head"},h("span",{class:"score",text:r.score+"%"}),h("span",{text:msg})),
+    words);
+}
+const practiceBoxes=new Set();
+function refreshMicUI(){practiceBoxes.forEach(b=>b.isConnected?b._refresh():practiceBoxes.delete(b))}
+
+/* ---------- TRAIN VIEW ---------- */
+let cat="entrevista", order={}, pos={};
+CATS.forEach(c=>{order[c.id]=DATA.filter(d=>d.cat===c.id);pos[c.id]=0});
+const optPt=document.getElementById("optPt"),optPron=document.getElementById("optPron");
+function applyOpts(){document.body.classList.toggle("hide-pt",!optPt.checked);document.body.classList.toggle("hide-pron",!optPron.checked);store.set("opts",{pt:optPt.checked,pron:optPron.checked})}
+const so=store.get("opts",null);if(so){optPt.checked=so.pt;optPron.checked=so.pron}
+optPt.onchange=applyOpts;optPron.onchange=applyOpts;applyOpts();
+
+function renderCats(){
+  const host=document.getElementById("cats");host.replaceChildren();
+  CATS.forEach(c=>host.append(h("button",{class:"chip","aria-pressed":String(c.id===cat),onclick:()=>{cat=c.id;renderTrain()}},c.label,h("small",{text:order[c.id].length}))));
+}
+function renderTrain(){
+  renderCats();
+  const list=order[cat],idx=pos[cat],item=list[idx];
+  const card=h("article",{class:"card"});
+  const kind=cat==="socorro"?"Frase de socorro":cat==="agente"?"Comando do agente":"Pergunta";
+  card.append(h("div",{class:"card-top"},h("span",{text:kind+" · "+String(idx+1).padStart(2,"0")+"/"+String(list.length).padStart(2,"0")}),item.nova?h("span",{class:"tag-new",text:"Nova"}):h("span",{text:"Do seu guia"})));
+  if(item.q){
+    card.append(h("div",{class:"sec"},h("span",{class:"role",text:"Agente diz"}),
+      h("div",{class:"line"},h("div",{},h("h2",{class:"q-en",text:item.q}),h("p",{class:"pt",text:item.qpt})),
+        h("div",{class:"btns"},iconBtn(ICON.spk,"Ouvir pergunta",()=>speak(item.q,{role:"agent"})),iconBtn("","Ouvir devagar",()=>speak(item.q,{role:"agent",rate:.65}),"0.6×")))));
+  }
+  const you=h("div",{class:"sec"},h("span",{class:"role",text:item.q?"Você responde":"Você diz"}));
+  answersOf(item).forEach(ans=>{
+    you.append(h("div",{class:"ans"},h("div",{class:"line"},h("div",{},h("p",{class:"a-en",text:ans.en}),ans.pron?h("p",{class:"pron",text:ans.pron}):null,h("p",{class:"pt",text:ans.pt})),
+      h("div",{class:"btns"},iconBtn(ICON.spk,"Ouvir resposta",()=>speak(ans.en)),iconBtn("","Ouvir devagar",()=>speak(ans.en,{rate:.65}),"0.6×")))));
+  });
+  if(item.edit){
+    const area=h("div",{});
+    const openEdit=()=>{const inp=h("input",{type:"text",id:"edit-"+item.id,value:edits[item.id]||item.a[0].en});
+      area.replaceChildren(h("form",{class:"edit-row",onsubmit:e=>{e.preventDefault();const v=inp.value.trim();if(v){edits[item.id]=v}else delete edits[item.id];store.set("edits",edits);renderTrain()}},inp,h("button",{class:"solid",type:"submit",text:"Salvar"})));inp.focus()};
+    area.append(h("button",{class:"link-btn",text:edits[item.id]?"Editar minha resposta":"Trocar pelos meus dados reais",onclick:openEdit}));
+    if(edits[item.id])area.append(" ",h("button",{class:"link-btn",style:"margin-left:14px;color:var(--muted)",text:"Voltar ao exemplo",onclick:()=>{delete edits[item.id];store.set("edits",edits);renderTrain()}}));
+    you.append(area);
+  }
+  card.append(you);
+  const pb=practiceBlock(()=>answersOf(item),s=>{best[item.id]=Math.max(best[item.id]||0,s);store.set("best",best);renderDots()},{key:item.id});
+  practiceBoxes.add(pb);card.append(pb);
+  document.getElementById("cardHost").replaceChildren(card);
+  document.getElementById("count").textContent=String(idx+1).padStart(2,"0")+" / "+String(list.length).padStart(2,"0");
+  renderDots();
+}
+function renderDots(){
+  const host=document.getElementById("dots");host.replaceChildren();
+  order[cat].forEach((it,i)=>{const b=best[it.id];
+    host.append(h("button",{class:"dot"+(i===pos[cat]?" cur":"")+(b>=85?" done":b!=null?" try":""),"aria-label":"Ir para "+(i+1),title:b!=null?"Melhor nota: "+b+"%":"Ainda não treinada",text:String(i+1),onclick:()=>{pos[cat]=i;renderTrain()}}))});
+}
+function go(d){const n=order[cat].length;pos[cat]=(pos[cat]+d+n)%n;speechSynthesis&&speechSynthesis.cancel();renderTrain()}
+document.getElementById("prev").onclick=()=>go(-1);
+document.getElementById("next").onclick=()=>go(1);
+document.getElementById("shuffle").onclick=()=>{const l=order[cat];for(let i=l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[l[i],l[j]]=[l[j],l[i]]}pos[cat]=0;renderTrain()};
+document.addEventListener("keydown",e=>{if(mode!=="train"||e.target.closest("input"))return;if(e.key==="ArrowRight")go(1);if(e.key==="ArrowLeft")go(-1)});
+
+/* ---------- SIMULATION ---------- */
+const SIM_LEN=10;
+let sim=null;
+function newSim(){
+  const pool=DATA.filter(d=>d.cat==="entrevista");
+  const first=DATA.find(d=>d.id==="g1"),pass=DATA.find(d=>d.id==="n1");
+  const rest=pool.filter(d=>d.id!=="n1").sort(()=>Math.random()-.5).slice(0,SIM_LEN-4);
+  const bio=[DATA.find(d=>d.id==="g2"),DATA.find(d=>d.id==="g3")];
+  const end=DATA.find(d=>d.id==="g7");
+  sim={qs:[first,pass,...rest.slice(0,3),...bio,...rest.slice(3)].slice(0,SIM_LEN-1).concat(end),i:-1,scores:[],showText:store.get("simText",false),answered:false};
+}
+function renderSim(){
+  const host=document.getElementById("view-sim");host.replaceChildren();
+  if(!sim||sim.i<0){
+    host.append(h("div",{class:"booth"},
+      h("span",{class:"role",text:"Simulação · "+SIM_LEN+" falas do agente"}),
+      h("h2",{class:"q-en",text:"Você está na fila. O agente vai chamar."}),
+      h("p",{class:"pt",text:"As perguntas vêm em ordem aleatória, só em áudio. Responda pelo microfone. Se não entender, diga em inglês “Could you repeat that, please?” ou “Could you speak slowly, please?” e ele repete."}),
+      h("div",{},h("button",{class:"big",text:"Começar entrevista",onclick:()=>{newSim();nextSim()}}))));
+    host.append(h("p",{class:"help",html:"Dica: pratique antes na aba <b>Treinar</b>. Na simulação o texto fica escondido, como no aeroporto."}));
+    return;
+  }
+  if(sim.i>=sim.qs.length){
+    const avg=Math.round(sim.scores.reduce((a,b)=>a+b,0)/Math.max(1,sim.scores.length));
+    const ok=avg>=70;
+    host.append(h("div",{class:"card"},h("div",{class:"sec",style:"align-items:center;text-align:center;gap:14px;padding:28px 18px"},
+      h("div",{class:"stamp"+(ok?"":" fail")},h("small",{text:"U.S. CBP · "+new Date().toLocaleDateString("pt-BR")}),ok?"ADMITTED":"TREINAR MAIS"),
+      h("p",{class:"a-en",text:"Média de compreensão: "+avg+"%"}),
+      h("p",{class:"pt",style:"display:block",text:ok?"O agente entenderia suas respostas. Faça de novo para fixar.":"Volte às perguntas com nota baixa na aba Treinar e tente de novo."}),
+      h("button",{class:"big",text:"Nova simulação",onclick:()=>{newSim();nextSim()}}))));
+    return;
+  }
+  const item=sim.qs[sim.i];
+  const qText=sim.showText?h("h2",{class:"q-en",text:item.q}):h("p",{class:"masked",text:"• • • só áudio • • •"});
+  const ptLine=sim.showText?h("p",{class:"pt",style:"display:block",text:item.qpt}):null;
+  const booth=h("div",{class:"booth"},
+    h("div",{class:"booth-row"},h("span",{class:"role",text:"Agente · fala "+(sim.i+1)+" de "+sim.qs.length}),
+      h("label",{class:"toggle",style:"color:inherit"},h("input",{type:"checkbox",id:"simText",checked:sim.showText||null,onchange:e=>{sim.showText=e.target.checked;store.set("simText",sim.showText);renderSim()}}),"Mostrar texto")),
+    qText,ptLine,
+    h("div",{class:"btns"},iconBtn(ICON.spk,"Ouvir de novo",()=>speak(item.q,{role:"agent"}),"Ouvir"),iconBtn("","Ouvir devagar",()=>speak(item.q,{role:"agent",rate:.65}),"0.6×")));
+  host.append(booth);
+  const card=h("div",{class:"card"});
+  const reveal=h("div",{class:"sec",hidden:true},h("span",{class:"role",text:"Resposta modelo"}));
+  answersOf(item).forEach(a=>reveal.append(h("div",{class:"ans"},h("div",{class:"line"},h("div",{},h("p",{class:"a-en",text:a.en}),a.pron?h("p",{class:"pron",text:a.pron}):null,h("p",{class:"pt",text:a.pt})),h("div",{class:"btns"},iconBtn(ICON.spk,"Ouvir resposta",()=>speak(a.en)))))));
+  const nextBtn=h("button",{class:"big",text:sim.i===sim.qs.length-1?"Ver resultado":"Próxima fala",onclick:nextSim});
+  const pb=practiceBlock(()=>answersOf(item),s=>{
+      if(!sim.answered){sim.scores.push(s);sim.answered=true}else sim.scores[sim.scores.length-1]=Math.max(sim.scores[sim.scores.length-1],s);
+      best[item.id]=Math.max(best[item.id]||0,s);store.set("best",best);
+      reveal.hidden=false;updStats();
+    },{key:"sim"+sim.i,hint:"Toque e responda ao agente",onRaw:said=>{
+      if(isHelpRequest(said)&&!/^(no|yes|i |here|thank|ok|sure|good)/i.test(said)){
+        const slow=/slow/i.test(said);
+        speak("Sure. "+item.q,{role:"agent",rate:slow?.65:.9});
+        return true;}
+      return false;}});
+  practiceBoxes.add(pb);
+  card.append(pb,reveal,h("div",{class:"sec",style:"flex-direction:row;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px"},
+    h("button",{class:"link-btn",text:"Ver resposta modelo",onclick:()=>{reveal.hidden=false}}),nextBtn));
+  host.append(card);
+  const stats=h("div",{class:"stats"});
+  function updStats(){const avg=sim.scores.length?Math.round(sim.scores.reduce((a,b)=>a+b,0)/sim.scores.length):0;
+    stats.replaceChildren(h("span",{},"Respondidas ",h("b",{text:sim.scores.length+"/"+sim.qs.length})),h("span",{},"Média ",h("b",{text:sim.scores.length?avg+"%":"—"})))}
+  updStats();host.append(stats);
+}
+function nextSim(){sim.i++;sim.answered=false;renderSim();window.scrollTo({top:0,behavior:"smooth"});if(sim.i<sim.qs.length)setTimeout(()=>speak(sim.qs[sim.i].q,{role:"agent"}),250)}
+
+/* ---------- CHECKLIST ---------- */
+const DOCS=[
+ ["Passaporte e visto válidos","Passaporte com validade durante toda a viagem"],
+ ["Passagem de ida e volta","Impressa ou no celular"],
+ ["Reserva ou endereço da hospedagem","Tenha o endereço completo à mão"],
+ ["Comprovantes financeiros e cartões internacionais",""],
+ ["Roteiro da viagem e comprovantes de vínculos com o Brasil",""],
+ ["Declaração de matrícula","Se estiver estudando"],
+ ["Seguro-viagem","Recomendado"],
+ ["Celular carregado e com os documentos salvos offline","Novo: o Wi-Fi do aeroporto pode falhar"],
+ ["Caneta na bolsa de mão","Novo: para formulários, se pedirem"]
+];
+function renderCheck(){
+  const host=document.getElementById("view-check");host.replaceChildren();
+  host.append(h("h2",{class:"h",text:"Documentos na bolsa de mão"}));
+  const list=h("div",{class:"list"});
+  DOCS.forEach(([t,s],i)=>{const id="chk"+i;
+    list.append(h("label",{class:"check",for:id},h("input",{type:"checkbox",id,checked:checks[id]||null,onchange:e=>{checks[id]=e.target.checked;store.set("checks",checks)}}),h("span",{},t,s?h("small",{text:s}):null)))});
+  host.append(list);
+  host.append(h("h2",{class:"h",text:"Cuidados importantes"}));
+  host.append(h("div",{class:"note"},
+    h("p",{text:"Responda com sinceridade e de forma curta. Respostas objetivas soam mais seguras."}),
+    h("p",{text:"Declare alimentos e valores em espécie ou instrumentos monetários acima de US$ 10 mil."}),
+    h("p",{text:"O visto de turista não autoriza trabalho. A entrada é decidida pelo agente de imigração."}),
+    h("p",{text:"Fale só o que foi perguntado. Se não entender, peça para repetir em vez de chutar a resposta."})));
+}
+
+/* ---------- MODE ---------- */
+let mode="train";
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
+  mode=t.dataset.mode;speechSynthesis&&speechSynthesis.cancel();if(Mic.listening)micStop();
+  document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected",String(x===t)));
+  ["train","sim","check"].forEach(m=>{document.getElementById("view-"+m).hidden=m!==mode});
+  if(mode==="sim")renderSim();if(mode==="check")renderCheck();if(mode==="train")renderTrain();
+}));
+
+renderTrain();
+initDictation(0);
+setTimeout(()=>{if(!micAvailable())showBanner("Microfone indisponível neste navegador. Digite a resposta, ou baixe o arquivo e abra no Google Chrome para falar.")},10500);
+})();
+</script>
+
+</body></html>
